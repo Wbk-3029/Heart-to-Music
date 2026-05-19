@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HeartToMusic • 闭环 AI 音乐疗愈智能体</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        .glass {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.12);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(45, 212, 191, 0.45); border-radius: 10px; }
+    </style>
+</head>
+<body class="text-white min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-teal-300">HeartToMusic</h1>
+                <p class="text-gray-400 text-sm mt-1">本地生理信号闭环编排 + 远端 ACE-Step 音乐生成</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="generateReport()" class="bg-emerald-500 hover:bg-emerald-600 px-6 py-2.5 rounded-xl font-medium shadow-lg shadow-emerald-500/30">
+                    生成报告
+                </button>
+                <button onclick="loadReports()" class="bg-teal-500 hover:bg-teal-600 px-6 py-2.5 rounded-xl font-medium shadow-lg shadow-teal-500/30">
+                    查看已生成报告
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-8 flex flex-col gap-6">
+                <div class="glass rounded-3xl p-6 flex flex-col h-[420px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">实时 GSR 信号波动</h2>
+                        <div class="text-xs font-medium flex items-center gap-2 bg-black/40 px-3 py-1 rounded-full">
+                            <span class="text-green-400 animate-pulse">●</span>
+                            <span class="text-green-400">系统运行中</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative rounded-xl bg-black/20 border border-white/5 overflow-hidden p-2">
+                        <canvas id="gsrChart" class="absolute inset-0 w-full h-full"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-5">
+                    <h3 class="text-sm font-bold text-gray-400 mb-3">系统日志</h3>
+                    <div id="debugPanel" class="bg-black/40 p-3 rounded-xl text-xs font-mono h-32 overflow-auto text-gray-300 space-y-1"></div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col gap-6">
+                <div class="glass rounded-3xl p-6 text-center relative overflow-hidden">
+                    <p class="text-gray-400 font-medium">实时焦虑指数</p>
+                    <div id="anxietyBig" class="text-6xl font-bold text-teal-300 mt-2">0.0</div>
+                    <div id="statusText" class="mt-4 inline-block px-6 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                        采集中
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-6">
+                    <p class="text-gray-400 font-medium mb-3">当前音乐</p>
+                    <h3 id="musicTitle" class="font-bold text-lg break-all text-white">等待生成...</h3>
+                    <p id="musicStrategy" class="text-sm text-teal-300 mt-2">等待音乐生成...</p>
+
+                    <div class="mt-5 space-y-3">
+                        <div class="bg-black/30 rounded-xl p-3">
+                            <div class="text-xs text-gray-400">播放器状态</div>
+                            <div id="playerState" class="text-base font-semibold text-white mt-1">idle</div>
+                        </div>
+
+                        <div class="bg-black/30 rounded-xl p-3">
+                            <div class="text-xs text-gray-400">最近错误</div>
+                            <div id="lastError" class="text-sm text-red-300 mt-1 break-all">无</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-3xl p-6">
+                    <p class="text-gray-400 font-medium mb-3">报告列表</p>
+                    <div id="reportList" class="text-sm text-gray-300 space-y-2">
+                        <div>暂无数据</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+let chart;
+let pointCount = 0;
+const CURRENT_USER_ID = "user_001";
+
+function initChart() {
+    const ctx = document.getElementById('gsrChart').getContext('2d');
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Filtered GSR',
+                data: [],
+                borderColor: '#2dd4bf',
+                backgroundColor: 'rgba(45, 212, 191, 0.12)',
+                borderWidth: 2,
+                tension: 0.35,
+                pointRadius: 0,
+                fill: true
+            }]
+        },
+        options: {
+            animation: false,
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#64748b' }
+                },
+                x: { display: false }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+function pushLog(text, colorClass = "text-teal-400") {
+    const panel = document.getElementById('debugPanel');
+    const timeStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    const row = document.createElement('div');
+    row.innerHTML = `<span class="${colorClass}">[${timeStr}]</span> ${text}`;
+    panel.appendChild(row);
+    while (panel.children.length > 40) {
+        panel.removeChild(panel.firstChild);
+    }
+    panel.scrollTop = panel.scrollHeight;
+}
+
+function updateStatusStyle(anxiety) {
+    const statusEl = document.getElementById('statusText');
+    const anxietyEl = document.getElementById('anxietyBig');
+
+    if (anxiety >= 60) {
+        statusEl.className = "mt-4 inline-block px-6 py-1.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30 font-bold";
+        anxietyEl.style.color = '#f87171';
+    } else if (anxiety >= 40) {
+        statusEl.className = "mt-4 inline-block px-6 py-1.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold";
+        anxietyEl.style.color = '#fbbf24';
+    } else {
+        statusEl.className = "mt-4 inline-block px-6 py-1.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold";
+        anxietyEl.style.color = '#34d399';
+    }
+}
+
+function updateChart(gsr) {
+    pointCount += 1;
+    chart.data.labels.push(pointCount.toString());
+    chart.data.datasets[0].data.push(gsr);
+
+    if (chart.data.labels.length > 100) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+    }
+    chart.update('none');
+}
+
+function updateUI(data) {
+    if (data.error) {
+        pushLog(`流数据异常：${data.error}`, "text-red-400");
+        return;
+    }
+
+    const gsr = Number(data.gsr ?? 0);
+    const anxiety = Number(data.anxiety ?? 0);
+    const status = data.status ?? "Unknown";
+    const music = data.music ?? "等待音乐生成...";
+    const playing = data.playing ?? "等待音乐生成...";
+    const playerState = data.player_state ?? "idle";
+    const lastError = data.last_error ?? "";
+
+    document.getElementById('anxietyBig').textContent = anxiety.toFixed(1);
+    document.getElementById('statusText').textContent = status;
+    document.getElementById('musicTitle').textContent = playing;
+    document.getElementById('musicStrategy').textContent = music;
+    document.getElementById('playerState').textContent = playerState;
+    document.getElementById('lastError').textContent = lastError ? lastError : "无";
+
+    updateStatusStyle(anxiety);
+    updateChart(gsr);
+
+    pushLog(`GSR=${gsr.toFixed(2)} | Anxiety=${anxiety.toFixed(1)} | State=${playerState}`);
+}
+
+function startEngine() {
+    const eventSource = new EventSource('/stream');
+
+    eventSource.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        updateUI(data);
+    };
+
+    eventSource.onerror = function() {
+        pushLog("SSE 连接异常，正在等待自动重连...", "text-yellow-400");
+    };
+}
+
+async function generateReport() {
+    pushLog("正在请求生成报告...", "text-emerald-400");
+    try {
+        const res = await fetch('/generate_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: CURRENT_USER_ID })
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+            pushLog(`报告生成失败：${data.error}`, "text-red-400");
+            alert(`报告生成失败：${data.error}`);
+            return;
+        }
+
+        pushLog("报告生成成功", "text-emerald-400");
+        loadReports();
+
+        if (data.url) {
+            window.open(data.url, '_blank');
+        }
+    } catch (e) {
+        pushLog(`报告生成请求失败：${e}`, "text-red-400");
+        alert("报告生成请求失败");
+    }
+}
+
+async function loadReports() {
+    const box = document.getElementById('reportList');
+    box.innerHTML = "<div>加载中...</div>";
+
+    try {
+        const res = await fetch('/reports');
+        const data = await res.json();
+
+        if (!data.reports || data.reports.length === 0) {
+            box.innerHTML = "<div>暂无报告</div>";
+            return;
+        }
+
+        box.innerHTML = data.reports.map(item => {
+            return `<div class="bg-black/30 rounded-xl px-3 py-2">
+                        <a class="text-teal-300 hover:text-teal-200 underline break-all" href="${item.url}" target="_blank">${item.name}</a>
+                        <div class="text-xs text-gray-400 mt-1">${item.relative_path}</div>
+                    </div>`;
+        }).join('');
+    } catch (e) {
+        box.innerHTML = "<div class='text-red-300'>加载失败</div>";
+    }
+}
+
+window.onload = () => {
+    initChart();
+    startEngine();
+    loadReports();
+};
+</script>
+</body>
+</html>

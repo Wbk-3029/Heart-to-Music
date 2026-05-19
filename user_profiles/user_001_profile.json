@@ -1,0 +1,21 @@
+{
+  "user_id": "user_001",
+  "arousal_history": [
+    [82.5, 12.3],
+    [79.1, 15.2]
+  ],
+  "sessions": [
+    {
+      "session_id": "20260415_2301",
+      "timestamp": "2026-04-15T23:01:00",
+      "initial_anxiety": 82.5,
+      "final_anxiety": 70.2,
+      "delta": 12.3,
+      "music_style_tags": ["piano", "rain", "theta"],
+      "prompt_style_key": "high_stress_piano_rain",
+      "duration_sec": 60,
+      "scene": "study",
+      "user_feedback": 4
+    }
+  ]
+}

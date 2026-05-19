@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# PyCharm
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+
+# Flask session files
+instance/
+.webassets-cache
+
+# PyTorch (large model files)
+*.pth
+*.pt
+*.ckpt
+
+# Data files (if large)
+*.csv
+*.h5
+*.hdf5
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+
+# Broken venv (from previous errors)
+.venv.broken/
+
+# Nested git repositories (子仓库，已有独立.git的目录)
+Autoformer/.git
+layers/.git
+models/.git
+
+# Data directory (大型数据集，通过云盘分享)
+data/

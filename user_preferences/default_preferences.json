@@ -1,0 +1,25 @@
+{
+  "favorite_styles": ["piano", "rain", "ambient"],
+  "disliked_styles": [],
+  "preferred_tempo": "slow",
+  "preferred_duration_sec": 60,
+  "preferred_scene": "general",
+  "therapy_goal": "reduce_anxiety",
+  "sound_preferences": {
+    "piano": 0.9,
+    "rain": 0.8,
+    "ocean": 0.6,
+    "forest": 0.5,
+    "birdsong": 0.2,
+    "guitar": 0.6,
+    "lofi": 0.4,
+    "binaural": 0.5
+  },
+  "avoid_elements": [],
+  "prompt_bias": {
+    "warmth": 0.8,
+    "nature": 0.8,
+    "focus": 0.4,
+    "sleepiness": 0.3
+  }
+}
