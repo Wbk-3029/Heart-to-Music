@@ -63,9 +63,9 @@ class AnxietyCalculator:
             try:
                 with open(self.scaler_path, "rb") as f:
                     self.scaler = pickle.load(f)
-                print(f"✅ 训练用 scaler 已加载！（文件: {self.scaler_path}）")
+                print(f" 训练用 scaler 已加载！（文件: {self.scaler_path}）")
             except Exception as e:
-                print(f"⚠️ scaler 加载失败: {e}，将使用窗口内标准化")
+                print(f" scaler 加载失败: {e}，将使用窗口内标准化")
                 self.scaler = None
         else:
             print("⚠️ 未检测到 gsr_scaler.pkl，将使用窗口内标准化")
@@ -78,12 +78,12 @@ class AnxietyCalculator:
                 self.model.load_state_dict(torch.load(self.model_path, map_location='cpu'))
                 self.model.eval()
                 self.use_ai = True
-                print(f"✅ FeelTransformer AI 模型已加载！（文件: {self.model_path}）")
+                print(f" FeelTransformer AI 模型已加载！（文件: {self.model_path}）")
             except Exception as e:
-                print(f"⚠️ 模型加载失败: {e}，将使用规则兜底模式")
+                print(f" 模型加载失败: {e}，将使用规则兜底模式")
                 self.use_ai = False
         else:
-            print("⚠️ 未检测到可用 AI 模型，将使用规则兜底模式")
+            print(" 未检测到可用 AI 模型，将使用规则兜底模式")
 
     def _classify_level(self, anxiety_score: float) -> str:
         if anxiety_score >= 80:
@@ -132,7 +132,7 @@ class AnxietyCalculator:
                 x_scaled = self.scaler.transform(x_np.reshape(-1, 1)).flatten()
                 return x_scaled.astype(np.float32)
             except Exception as e:
-                print(f"⚠️ scaler.transform 失败，改用窗口内标准化: {e}")
+                print(f" scaler.transform 失败，改用窗口内标准化: {e}")
 
         mean = float(np.mean(x_np))
         std = float(np.std(x_np))
@@ -158,7 +158,7 @@ class AnxietyCalculator:
 
         features = extract_gsr_features(x_np.tolist())
         print(
-            f"📊 GSR 特征: "
+            f" GSR 特征: "
             f"Mean={features[0]:.2f}, Std={features[1]:.2f}, Range={features[4]:.2f}"
         )
 
@@ -172,22 +172,22 @@ class AnxietyCalculator:
                 with torch.no_grad():
                     raw_output = float(self.model(x).item())
 
-                print(f"🤖 模型原始输出: {raw_output:.6f}")
+                print(f" 模型原始输出: {raw_output:.6f}")
 
                 raw_score = self._calibrate_model_output(raw_output)
-                print(f"🎯 映射后焦虑分数(未平滑): {raw_score:.2f}")
+                print(f" 映射后焦虑分数(未平滑): {raw_score:.2f}")
 
             except Exception as e:
-                print(f"⚠️ AI 推理失败，改用规则兜底: {e}")
+                print(f" AI 推理失败，改用规则兜底: {e}")
                 raw_score = self._fallback_score(features)
-                print(f"🛟 规则兜底分数(未平滑): {raw_score:.2f}")
+                print(f" 规则兜底分数(未平滑): {raw_score:.2f}")
         else:
             raw_score = self._fallback_score(features)
-            print(f"🛟 规则兜底分数(未平滑): {raw_score:.2f}")
+            print(f" 规则兜底分数(未平滑): {raw_score:.2f}")
 
         raw_score = max(0.0, min(100.0, float(raw_score)))
         anxiety_score = round(self._smooth(raw_score), 1)
         level = self._classify_level(anxiety_score)
 
-        print(f"📈 平滑后焦虑分数: {anxiety_score:.1f} | 等级: {level}")
+        print(f" 平滑后焦虑分数: {anxiety_score:.1f} | 等级: {level}")
         return anxiety_score, level
